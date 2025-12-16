@@ -50,7 +50,7 @@ This should consist of a list of queries (or tags) to ignore separated by newlin
 Any query matching one of the entries (either on its name or tag) will be skipped.
 
 ## Installation
-`go install github.com/kayrein/dotensure`
+`go install github.com/kayrein/dotensure@latest`
 
 ## Arguments
 
