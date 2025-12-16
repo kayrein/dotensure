@@ -39,7 +39,7 @@ func TestParser_BasicCase(t *testing.T) {
 	text, err := jsonToStream(input)
 	require.NoError(t, err)
 	var buffer bytes.Buffer
-	found, expected, err := parser(false, text, &buffer)
+	found, expected, err := parser(false, text, &buffer, nil)
 	require.NoError(t, err)
 	assert.Equal(t, 1, found)
 	assert.Equal(t, 4, expected)
@@ -50,6 +50,37 @@ Expected query not executed: c
 
 : 1
 bar: 2
+
+`
+	assert.Equal(t, output, buffer.String())
+}
+
+func TestParser_IgnoreList(t *testing.T) {
+	var input = []JsonLogItem{
+		{Action: Output, Output: "ExpectedQuery: a; foo"},
+		{Action: Output, Output: "something else"},
+		{Action: Output, Output: "ExpectedQuery: b; bar"},
+		{Action: Output, Output: "ExpectedQuery: a"},
+		{Action: Output, Output: "ExpectedQuery: c\\n"},
+		{Action: Output, Output: "ExpectedQuery: d; bar"},
+		{Action: Output, Output: "ExpectedQuery: e; bar"},
+		{Action: Fail, Output: "test failed"},
+		{Action: Output, Output: "ExecutedQuery: a"},
+		{Action: Output, Output: "ExecutedQuery: a; bar\\n"},
+	}
+	text, err := jsonToStream(input)
+	require.NoError(t, err)
+	var buffer bytes.Buffer
+	found, expected, err := parser(false, text, &buffer, map[string]struct{}{"b": {}, "d": {}})
+	require.NoError(t, err)
+	assert.Equal(t, 1, found)
+	assert.Equal(t, 3, expected)
+
+	output := `Expected query not executed: bar.e
+Expected query not executed: c
+
+: 1
+bar: 1
 
 `
 	assert.Equal(t, output, buffer.String())

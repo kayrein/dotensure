@@ -38,7 +38,7 @@ type JsonLogItem struct {
 
 var notedQuery = regexp.MustCompile(`(Expected|Executed)Query:\s+([^;]+)(?:;\s+(.+))?`)
 
-func parser(verbose bool, r io.Reader, w io.Writer) (int, int, error) {
+func parser(verbose bool, r io.Reader, w io.Writer, ignoreList IgnoreList) (int, int, error) {
 	input := bufio.NewScanner(r)
 
 	expectedQueries := make(map[string]string)
@@ -52,26 +52,37 @@ func parser(verbose bool, r io.Reader, w io.Writer) (int, int, error) {
 		var data JsonLogItem
 		err := json.Unmarshal(input.Bytes(), &data)
 		if err != nil {
-			log.Fatalf("Make sure you run tests with -json (%v)", err)
+			return 0, 0, fmt.Errorf("Make sure you run tests with -json (%v)", err)
 		}
 		if data.Action == Output {
 			data.Output = strings.TrimSuffix(data.Output, "\\n")
 			data.Output = strings.TrimSpace(data.Output)
 			groups := notedQuery.FindStringSubmatch(data.Output)
-			if len(groups) == 0 {
+			var action, query, tag string
+			switch len(groups) {
+			case 0:
 				continue
-			} else if len(groups) == 3 {
-				groups = append(groups, "")
+			case 3:
+				action, query = groups[1], groups[2]
+			case 4:
+				action, query, tag = groups[1], groups[2], groups[3]
+			default:
+				return 0, 0, fmt.Errorf("parser error: unexpected number of groups (%d)", len(groups))
 			}
-			if groups[1] == "Expected" {
-				if _, ok := expectedQueries[groups[2]]; !ok {
-					expectedQueries[groups[2]] = groups[3]
+			switch action {
+			case "Expected":
+				if !ignoreList.Contains(query, tag) {
+					if _, ok := expectedQueries[query]; !ok {
+						expectedQueries[query] = tag
+					}
 				}
-			} else if groups[1] == "Executed" {
-				if _, ok := executedQueries[groups[2]]; !ok {
-					executedQueries[groups[2]] = data.Test
-				} else {
-					executedQueries[groups[2]] = strings.Join([]string{executedQueries[groups[2]], data.Test}, ", ")
+			case "Executed":
+				if !ignoreList.Contains(query) {
+					if _, ok := executedQueries[query]; !ok {
+						executedQueries[query] = data.Test
+					} else {
+						executedQueries[query] = strings.Join([]string{executedQueries[query], data.Test}, ", ")
+					}
 				}
 			}
 		}
@@ -133,6 +144,7 @@ func parser(verbose bool, r io.Reader, w io.Writer) (int, int, error) {
 
 func main() {
 	log.SetFlags(0)
+	ignoreFile := flag.String("ignore", "", "file containing a list of queries to ignore")
 	verbose := flag.Bool("verbose", false, "Verbose output")
 	printVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
@@ -142,7 +154,12 @@ func main() {
 		return
 	}
 
-	found, expected, err := parser(*verbose, os.Stdin, os.Stdout)
+	ignoreList, err := readIgnoreList(ignoreFile)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	found, expected, err := parser(*verbose, os.Stdin, os.Stdout, ignoreList)
 	if err != nil {
 		log.Fatal(err)
 	}
