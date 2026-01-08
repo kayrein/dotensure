@@ -1,4 +1,4 @@
-package main
+package ignore
 
 import (
 	"os"
@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestReadIgnoreList(t *testing.T) {
+func TestReadIgnore(t *testing.T) {
 	content := `a
 d
 
@@ -20,10 +20,10 @@ f`
 	err := os.WriteFile(path, []byte(content), 0644)
 	require.NoError(t, err)
 
-	ignoreList, err := readIgnoreList(&path)
+	ignoreList, err := Read(&path)
 	require.NoError(t, err)
 
-	assert.Equal(t, IgnoreList{"a": {}, "d": {}, "f": {}}, ignoreList)
+	assert.Equal(t, Ignore{"a": {}, "d": {}, "f": {}}, ignoreList)
 
 	assert.True(t, ignoreList.Contains("a", "b"))
 	assert.True(t, ignoreList.Contains("a"))

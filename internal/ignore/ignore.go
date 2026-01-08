@@ -1,13 +1,13 @@
-package main
+package ignore
 
 import (
 	"bufio"
 	"os"
 )
 
-type IgnoreList map[string]struct{}
+type Ignore map[string]struct{}
 
-func (i IgnoreList) Contains(items ...string) bool {
+func (i Ignore) Contains(items ...string) bool {
 	for _, item := range items {
 		if _, ok := i[item]; ok {
 			return true
@@ -16,8 +16,8 @@ func (i IgnoreList) Contains(items ...string) bool {
 	return false
 }
 
-func readIgnoreList(filePath *string) (ignoreList IgnoreList, err error) {
-	ignoreList = make(IgnoreList)
+func Read(filePath *string) (ignore Ignore, err error) {
+	ignore = make(Ignore)
 	var file *os.File
 	if filePath != nil && *filePath != "" {
 		file, err = os.Open(*filePath)
@@ -31,9 +31,9 @@ func readIgnoreList(filePath *string) (ignoreList IgnoreList, err error) {
 		for scanner.Scan() {
 			line := scanner.Text()
 			if line != "" {
-				ignoreList[line] = struct{}{}
+				ignore[line] = struct{}{}
 			}
 		}
 	}
-	return ignoreList, nil
+	return ignore, nil
 }

@@ -7,11 +7,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/kayrein/dotensure/internal/pipe"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func jsonToStream(entries []JsonLogItem) (io.Reader, error) {
+func jsonToStream(entries []pipe.JsonLogItem) (io.Reader, error) {
 	sb := strings.Builder{}
 	for _, entry := range entries {
 		line, err := json.Marshal(entry)
@@ -25,23 +26,24 @@ func jsonToStream(entries []JsonLogItem) (io.Reader, error) {
 }
 
 func TestParser_BasicCase(t *testing.T) {
-	var input = []JsonLogItem{
-		{Action: Output, Output: "ExpectedQuery: a; foo"},
-		{Action: Output, Output: "something else"},
-		{Action: Output, Output: "ExpectedQuery: b; bar"},
-		{Action: Output, Output: "ExpectedQuery: a"},
-		{Action: Output, Output: "ExpectedQuery: c\\n"},
-		{Action: Output, Output: "ExpectedQuery: d; bar"},
-		{Action: Fail, Output: "test failed"},
-		{Action: Output, Output: "ExecutedQuery: a"},
-		{Action: Output, Output: "ExecutedQuery: a; bar\\n"},
+	var input = []pipe.JsonLogItem{
+		{Action: pipe.Output, Output: "ExpectedQuery: a; foo"},
+		{Action: pipe.Output, Output: "something else"},
+		{Action: pipe.Output, Output: "ExpectedQuery: b; bar"},
+		{Action: pipe.Output, Output: "ExpectedQuery: a"},
+		{Action: pipe.Output, Output: "ExpectedQuery: c\\n"},
+		{Action: pipe.Output, Output: "ExpectedQuery: d; bar"},
+		{Action: pipe.Fail, Output: "test failed"},
+		{Action: pipe.Output, Output: "ExecutedQuery: a"},
+		{Action: pipe.Output, Output: "ExecutedQuery: a; bar\\n"},
 	}
 	text, err := jsonToStream(input)
 	require.NoError(t, err)
 	var buffer bytes.Buffer
-	results, err := pipeParser(text)
+	parser := pipe.NewParser(text)
+	results, err := parser.Parse()
 	require.NoError(t, err)
-	numFound, numExpected, err := findDiffs(false, nil, results, &buffer)
+	numFound, numExpected, err := results.FindDiffs(false, nil, &buffer)
 	assert.Equal(t, 1, numFound)
 	assert.Equal(t, 4, numExpected)
 
@@ -57,25 +59,26 @@ bar: 2
 }
 
 func TestParser_IgnoreList(t *testing.T) {
-	var input = []JsonLogItem{
-		{Action: Output, Output: "ExpectedQuery: a; foo"},
-		{Action: Output, Output: "something else"},
-		{Action: Output, Output: "ExpectedQuery: b; bar"},
-		{Action: Output, Output: "ExpectedQuery: a"},
-		{Action: Output, Output: "ExpectedQuery: c\\n"},
-		{Action: Output, Output: "ExpectedQuery: d; bar"},
-		{Action: Output, Output: "ExpectedQuery: e; bar"},
-		{Action: Fail, Output: "test failed"},
-		{Action: Output, Output: "ExecutedQuery: a"},
-		{Action: Output, Output: "ExecutedQuery: a; bar\\n"},
+	var input = []pipe.JsonLogItem{
+		{Action: pipe.Output, Output: "ExpectedQuery: a; foo"},
+		{Action: pipe.Output, Output: "something else"},
+		{Action: pipe.Output, Output: "ExpectedQuery: b; bar"},
+		{Action: pipe.Output, Output: "ExpectedQuery: a"},
+		{Action: pipe.Output, Output: "ExpectedQuery: c\\n"},
+		{Action: pipe.Output, Output: "ExpectedQuery: d; bar"},
+		{Action: pipe.Output, Output: "ExpectedQuery: e; bar"},
+		{Action: pipe.Fail, Output: "test failed"},
+		{Action: pipe.Output, Output: "ExecutedQuery: a"},
+		{Action: pipe.Output, Output: "ExecutedQuery: a; bar\\n"},
 	}
 	text, err := jsonToStream(input)
 	require.NoError(t, err)
 	var buffer bytes.Buffer
 
-	results, err := pipeParser(text)
+	parser := pipe.NewParser(text)
+	results, err := parser.Parse()
 	require.NoError(t, err)
-	numFound, numExpected, err := findDiffs(false, map[string]struct{}{"b": {}, "d": {}}, results, &buffer)
+	numFound, numExpected, err := results.FindDiffs(false, map[string]struct{}{"b": {}, "d": {}}, &buffer)
 	require.NoError(t, err)
 	assert.Equal(t, 1, numFound)
 	assert.Equal(t, 3, numExpected)
