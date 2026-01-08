@@ -7,7 +7,8 @@ LDFLAGS := -X main.version=$(VERSION)
 .PHONY: build install clean
 
 build:
-	go build -ldflags "$(LDFLAGS)" -o $(BINARY_NAME) .
+	mkdir -p bin
+	go build -ldflags "$(LDFLAGS)" -o bin/$(BINARY_NAME) .
 
 install:
 	go install -ldflags "$(LDFLAGS)" $(PACKAGE_PATH)

@@ -39,10 +39,11 @@ func TestParser_BasicCase(t *testing.T) {
 	text, err := jsonToStream(input)
 	require.NoError(t, err)
 	var buffer bytes.Buffer
-	found, expected, err := parser(false, text, &buffer, nil)
+	results, err := pipeParser(text)
 	require.NoError(t, err)
-	assert.Equal(t, 1, found)
-	assert.Equal(t, 4, expected)
+	numFound, numExpected, err := findDiffs(false, nil, results, &buffer)
+	assert.Equal(t, 1, numFound)
+	assert.Equal(t, 4, numExpected)
 
 	output := `Expected query not executed: bar.b
 Expected query not executed: bar.d
@@ -71,10 +72,13 @@ func TestParser_IgnoreList(t *testing.T) {
 	text, err := jsonToStream(input)
 	require.NoError(t, err)
 	var buffer bytes.Buffer
-	found, expected, err := parser(false, text, &buffer, map[string]struct{}{"b": {}, "d": {}})
+
+	results, err := pipeParser(text)
 	require.NoError(t, err)
-	assert.Equal(t, 1, found)
-	assert.Equal(t, 3, expected)
+	numFound, numExpected, err := findDiffs(false, map[string]struct{}{"b": {}, "d": {}}, results, &buffer)
+	require.NoError(t, err)
+	assert.Equal(t, 1, numFound)
+	assert.Equal(t, 3, numExpected)
 
 	output := `Expected query not executed: bar.e
 Expected query not executed: c
