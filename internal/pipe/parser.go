@@ -76,17 +76,14 @@ func (p *parser) Parse() (internal.Coverage, error) {
 			default:
 				return output, fmt.Errorf("parser error: unexpected number of groups (%d) [line: %d]", len(groups), lineNo)
 			}
+			key := internal.Query{Tag: tag, Query: query}
 			switch action {
 			case "Expected":
-				if _, ok := output.Expected[query]; !ok {
-					output.Expected[query] = tag
+				if _, ok := output.Expected[key]; !ok {
+					output.Expected[key] = struct{}{}
 				}
 			case "Executed":
-				if _, ok := output.Expected[query]; !ok {
-					output.Executed[query] = data.Test
-				} else {
-					output.Executed[query] = strings.Join([]string{output.Executed[query], data.Test}, ", ")
-				}
+				output.Executed[key] = append(output.Executed[key], data.Test)
 			}
 		}
 	}

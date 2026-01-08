@@ -45,14 +45,16 @@ func TestParser_BasicCase(t *testing.T) {
 	require.NoError(t, err)
 	numFound, numExpected, err := results.FindDiffs(false, nil, &buffer)
 	assert.Equal(t, 1, numFound)
-	assert.Equal(t, 4, numExpected)
+	assert.Equal(t, 5, numExpected)
 
 	output := `Expected query not executed: bar.b
 Expected query not executed: bar.d
 Expected query not executed: c
+Expected query not executed: foo.a
 
 : 1
 bar: 2
+foo: 1
 
 `
 	assert.Equal(t, output, buffer.String())
@@ -81,13 +83,15 @@ func TestParser_IgnoreList(t *testing.T) {
 	numFound, numExpected, err := results.FindDiffs(false, map[string]struct{}{"b": {}, "d": {}}, &buffer)
 	require.NoError(t, err)
 	assert.Equal(t, 1, numFound)
-	assert.Equal(t, 3, numExpected)
+	assert.Equal(t, 4, numExpected)
 
 	output := `Expected query not executed: bar.e
 Expected query not executed: c
+Expected query not executed: foo.a
 
 : 1
 bar: 1
+foo: 1
 
 `
 	assert.Equal(t, output, buffer.String())

@@ -42,11 +42,12 @@ func (p *parser) Parse() (internal.Coverage, error) {
 				if err != nil {
 					return err
 				}
+				key := internal.Query{Tag: event.Tag, Query: event.Query}
 				if event.Action == internal.ActionExpected {
-					output.Expected[event.Query] = event.Tag
+					output.Expected[key] = struct{}{}
 				}
 				if event.Action == internal.ActionExecuted {
-					output.Executed[event.Query] = "ok"
+					output.Executed[key] = append(output.Executed[key], event.Test)
 				}
 			}
 			return nil
