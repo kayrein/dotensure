@@ -8,7 +8,7 @@ LDFLAGS := -X internal.version=$(VERSION)
 
 build:
 	mkdir -p bin
-	go build -ldflags "$(LDFLAGS)" -o bin/$(BINARY_NAME) cmd/dotensure/*
+	go build -ldflags "$(LDFLAGS)" -o bin/$(BINARY_NAME) main.go
 
 install:
 	go install -ldflags "$(LDFLAGS)" $(PACKAGE_PATH)
